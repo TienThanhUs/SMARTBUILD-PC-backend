@@ -2,12 +2,15 @@ package com.smartbuildpc.backend.modules.auth.service;
 
 import com.smartbuildpc.backend.common.exception.BusinessException;
 import com.smartbuildpc.backend.common.exception.ErrorCode;
+import com.smartbuildpc.backend.modules.auth.dto.LoginRequest;
+import com.smartbuildpc.backend.modules.auth.dto.LoginResponse;
 import com.smartbuildpc.backend.modules.auth.dto.RegisterRequest;
 import com.smartbuildpc.backend.modules.auth.dto.RegisterResponse;
 import com.smartbuildpc.backend.modules.auth.entity.Role;
 import com.smartbuildpc.backend.modules.auth.entity.User;
 import com.smartbuildpc.backend.modules.auth.repository.UserRepository;
 import com.smartbuildpc.backend.modules.cart.service.CartInitializer;
+import com.smartbuildpc.backend.security.JwtTokenProvider;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +20,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -38,6 +43,9 @@ class AuthServiceTest {
 
     @Mock
     private CartInitializer cartInitializer;
+
+    @Mock
+    private JwtTokenProvider jwtTokenProvider;
 
     @InjectMocks
     private AuthService authService;
@@ -203,5 +211,103 @@ class AuthServiceTest {
                 .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(ErrorCode.CONFLICT_STATE));
 
         verify(cartInitializer, never()).initializeCartForUser(any());
+    }
+
+    @Test
+    @DisplayName("Happy: Đăng nhập thành công trả về token, role và userInfo (không lộ password)")
+    void given_validCredentials_whenLogin_thenReturnsTokenRoleAndUserInfo() {
+        LoginRequest request = LoginRequest.builder()
+                .email("  USER.A@EXAMPLE.COM ")
+                .password("plainPassword123")
+                .build();
+
+        User user = User.builder()
+                .id(10L)
+                .fullName("Nguyễn Văn A")
+                .email("user.a@example.com")
+                .passwordHash("$2a$10$hashed")
+                .phone("0912345678")
+                .role(Role.CUSTOMER)
+                .isActive(true)
+                .build();
+
+        given(userRepository.findByEmail("user.a@example.com")).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("plainPassword123", "$2a$10$hashed")).willReturn(true);
+        given(jwtTokenProvider.generateToken(10L, "user.a@example.com", "CUSTOMER")).willReturn("jwt.token.value");
+
+        LoginResponse response = authService.login(request);
+
+        assertThat(response.getToken()).isEqualTo("jwt.token.value");
+        assertThat(response.getRole()).isEqualTo("CUSTOMER");
+        assertThat(response.getUserInfo().getId()).isEqualTo(10L);
+        assertThat(response.getUserInfo().getEmail()).isEqualTo("user.a@example.com");
+        assertThat(response.getUserInfo().getFullName()).isEqualTo("Nguyễn Văn A");
+    }
+
+    @Test
+    @DisplayName("Lỗi: Email không tồn tại khi đăng nhập trả về 401 UNAUTHORIZED")
+    void given_unknownEmail_whenLogin_thenThrowsUnauthorized() {
+        LoginRequest request = LoginRequest.builder()
+                .email("missing@example.com")
+                .password("plainPassword123")
+                .build();
+
+        given(userRepository.findByEmail("missing@example.com")).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.login(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Email hoặc mật khẩu không đúng")
+                .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(ErrorCode.UNAUTHORIZED));
+    }
+
+    @Test
+    @DisplayName("Lỗi: Sai mật khẩu khi đăng nhập trả về 401 UNAUTHORIZED cùng thông điệp")
+    void given_wrongPassword_whenLogin_thenThrowsUnauthorized() {
+        LoginRequest request = LoginRequest.builder()
+                .email("user.a@example.com")
+                .password("wrongPass")
+                .build();
+
+        User user = User.builder()
+                .id(10L)
+                .email("user.a@example.com")
+                .passwordHash("$2a$10$hashed")
+                .role(Role.CUSTOMER)
+                .isActive(false)
+                .build();
+
+        given(userRepository.findByEmail("user.a@example.com")).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("wrongPass", "$2a$10$hashed")).willReturn(false);
+
+        assertThatThrownBy(() -> authService.login(request))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage("Email hoặc mật khẩu không đúng")
+                .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(ErrorCode.UNAUTHORIZED));
+    }
+
+    @Test
+    @DisplayName("Lỗi: Tài khoản bị khóa nhưng đúng mật khẩu thì trả về 403 FORBIDDEN")
+    void given_inactiveUserWithValidPassword_whenLogin_thenThrowsForbidden() {
+        LoginRequest request = LoginRequest.builder()
+                .email("locked@example.com")
+                .password("plainPassword123")
+                .build();
+
+        User user = User.builder()
+                .id(11L)
+                .email("locked@example.com")
+                .passwordHash("$2a$10$hashed")
+                .role(Role.CUSTOMER)
+                .isActive(false)
+                .build();
+
+        given(userRepository.findByEmail("locked@example.com")).willReturn(Optional.of(user));
+        given(passwordEncoder.matches("plainPassword123", "$2a$10$hashed")).willReturn(true);
+
+        assertThatThrownBy(() -> authService.login(request))
+                .isInstanceOf(BusinessException.class)
+                .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+
+        verify(jwtTokenProvider, never()).generateToken(any(), anyString(), anyString());
     }
 }

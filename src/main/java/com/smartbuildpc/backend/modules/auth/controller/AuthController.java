@@ -1,5 +1,7 @@
 package com.smartbuildpc.backend.modules.auth.controller;
 
+import com.smartbuildpc.backend.modules.auth.dto.LoginRequest;
+import com.smartbuildpc.backend.modules.auth.dto.LoginResponse;
 import com.smartbuildpc.backend.modules.auth.dto.RegisterRequest;
 import com.smartbuildpc.backend.modules.auth.dto.RegisterResponse;
 import com.smartbuildpc.backend.modules.auth.service.AuthService;
@@ -27,7 +29,9 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // Các thành viên tiếp theo có thể thêm phương thức login tại đây mà không ảnh hưởng luồng register:
-    // @PostMapping("/login")
-    // public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) { ... }
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        LoginResponse response = authService.login(request);
+        return ResponseEntity.ok(response);
+    }
 }
