@@ -1,6 +1,6 @@
 package com.smartbuildpc.backend.modules.order.entity;
 
-import com.smartbuildpc.backend.modules.catalog.entity.Product;
+import com.smartbuildpc.backend.modules.product.entity.Product;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

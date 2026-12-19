@@ -3,7 +3,7 @@ package com.smartbuildpc.backend.modules.address;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartbuildpc.backend.common.AbstractIntegrationTest;
-import com.smartbuildpc.backend.modules.address.repository.AddressRepository;
+import com.smartbuildpc.backend.modules.auth.repository.AddressRepository;
 import com.smartbuildpc.backend.modules.auth.entity.Role;
 import com.smartbuildpc.backend.modules.auth.entity.User;
 import com.smartbuildpc.backend.modules.auth.repository.UserRepository;
@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -34,6 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Transactional
 class AddressAndCouponIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
@@ -59,10 +61,6 @@ class AddressAndCouponIntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        addressRepository.deleteAll();
-        couponRepository.deleteAll();
-        userRepository.deleteAll();
-
         User user1 = userRepository.save(User.builder()
                 .fullName("User One")
                 .email("user1.addr@example.com")
@@ -83,13 +81,6 @@ class AddressAndCouponIntegrationTest extends AbstractIntegrationTest {
 
         user1Token = jwtTokenProvider.generateToken(user1.getId(), user1.getEmail(), "CUSTOMER");
         user2Token = jwtTokenProvider.generateToken(user2.getId(), user2.getEmail(), "CUSTOMER");
-    }
-
-    @AfterEach
-    void tearDown() {
-        addressRepository.deleteAll();
-        couponRepository.deleteAll();
-        userRepository.deleteAll();
     }
 
     @Test

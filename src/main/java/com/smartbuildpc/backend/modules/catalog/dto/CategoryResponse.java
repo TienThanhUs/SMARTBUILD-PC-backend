@@ -1,6 +1,6 @@
 package com.smartbuildpc.backend.modules.catalog.dto;
 
-import com.smartbuildpc.backend.modules.catalog.entity.Category;
+import com.smartbuildpc.backend.modules.product.entity.Category;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;

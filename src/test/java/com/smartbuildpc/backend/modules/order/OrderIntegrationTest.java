@@ -4,12 +4,12 @@ import com.smartbuildpc.backend.common.AbstractIntegrationTest;
 import com.smartbuildpc.backend.modules.auth.entity.Role;
 import com.smartbuildpc.backend.modules.auth.entity.User;
 import com.smartbuildpc.backend.modules.auth.repository.UserRepository;
-import com.smartbuildpc.backend.modules.catalog.entity.Category;
-import com.smartbuildpc.backend.modules.catalog.entity.Product;
-import com.smartbuildpc.backend.modules.catalog.entity.ProductStatus;
-import com.smartbuildpc.backend.modules.catalog.repository.CategoryRepository;
-import com.smartbuildpc.backend.modules.catalog.repository.ProductRepository;
-import com.smartbuildpc.backend.modules.catalog.repository.ReviewRepository;
+import com.smartbuildpc.backend.modules.product.entity.Category;
+import com.smartbuildpc.backend.modules.product.entity.Product;
+import com.smartbuildpc.backend.modules.product.entity.ProductStatus;
+import com.smartbuildpc.backend.modules.product.repository.CategoryRepository;
+import com.smartbuildpc.backend.modules.product.repository.ProductRepository;
+import com.smartbuildpc.backend.modules.review.repository.ReviewRepository;
 import com.smartbuildpc.backend.modules.coupon.entity.Coupon;
 import com.smartbuildpc.backend.modules.coupon.entity.DiscountType;
 import com.smartbuildpc.backend.modules.coupon.repository.CouponRepository;
@@ -28,6 +28,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -43,6 +44,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Transactional
 class OrderIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
@@ -81,8 +83,6 @@ class OrderIntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        cleanDatabase();
-
         User owner = userRepository.save(User.builder()
                 .fullName("Order Owner")
                 .email("owner.order@example.com")
@@ -104,10 +104,11 @@ class OrderIntegrationTest extends AbstractIntegrationTest {
         ownerToken = jwtTokenProvider.generateToken(owner.getId(), owner.getEmail(), "CUSTOMER");
         otherToken = jwtTokenProvider.generateToken(other.getId(), other.getEmail(), "CUSTOMER");
 
-        Category ramCat = categoryRepository.save(Category.builder()
-                .code("RAM")
-                .name("Bộ nhớ RAM")
-                .build());
+        Category ramCat = categoryRepository.findByCode("RAM")
+                .orElseGet(() -> categoryRepository.save(Category.builder()
+                        .code("RAM")
+                        .name("Bộ nhớ RAM")
+                        .build()));
 
         outOfStockProduct = productRepository.save(Product.builder()
                 .category(ramCat)
@@ -170,21 +171,6 @@ class OrderIntegrationTest extends AbstractIntegrationTest {
                 .paymentStatus(PaymentStatus.UNPAID)
                 .status(OrderStatus.ASSEMBLING)
                 .build());
-    }
-
-    @AfterEach
-    void tearDown() {
-        cleanDatabase();
-    }
-
-    private void cleanDatabase() {
-        reviewRepository.deleteAll();
-        orderItemRepository.deleteAll();
-        orderRepository.deleteAll();
-        couponRepository.deleteAll();
-        productRepository.deleteAll();
-        categoryRepository.deleteAll();
-        userRepository.deleteAll();
     }
 
     @Test

@@ -4,7 +4,7 @@ import com.smartbuildpc.backend.common.exception.BusinessException;
 import com.smartbuildpc.backend.common.exception.ErrorCode;
 import com.smartbuildpc.backend.modules.address.dto.AddressRequest;
 import com.smartbuildpc.backend.modules.address.dto.AddressResponse;
-import com.smartbuildpc.backend.modules.address.repository.AddressRepository;
+import com.smartbuildpc.backend.modules.auth.repository.AddressRepository;
 import com.smartbuildpc.backend.modules.auth.entity.Address;
 import com.smartbuildpc.backend.modules.auth.entity.User;
 import com.smartbuildpc.backend.modules.auth.repository.UserRepository;
