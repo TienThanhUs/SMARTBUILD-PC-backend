@@ -19,4 +19,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @EntityGraph(attributePaths = {"user", "coupon", "orderItems", "orderItems.product"})
     Optional<Order> findDetailById(Long id);
+
+    @EntityGraph(attributePaths = {"user", "coupon", "orderItems", "orderItems.product"})
+    Optional<Order> findByUserIdAndIdempotencyKey(Long userId, String idempotencyKey);
 }
