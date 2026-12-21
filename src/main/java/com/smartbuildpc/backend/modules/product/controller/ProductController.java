@@ -26,6 +26,8 @@ public class ProductController {
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) String socket,
+            @RequestParam(required = false) String ramType,
+            @RequestParam(required = false) String formFactor,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size,
@@ -33,7 +35,7 @@ public class ProductController {
             @RequestParam(defaultValue = "asc") String sortDir
     ) {
         ProductListResponse response = productService.getProducts(
-                category, minPrice, maxPrice, socket, keyword, page, size, sortBy, sortDir
+                category, minPrice, maxPrice, socket, ramType, formFactor, keyword, page, size, sortBy, sortDir
         );
         return ResponseEntity.ok(response);
     }

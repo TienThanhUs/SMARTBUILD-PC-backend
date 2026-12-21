@@ -46,13 +46,30 @@ public class ProductService {
             String sortBy,
             String sortDir
     ) {
+        return getProducts(category, minPrice, maxPrice, socket, null, null, keyword, page, size, sortBy, sortDir);
+    }
+
+    @Transactional(readOnly = true)
+    public ProductListResponse getProducts(
+            String category,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            String socket,
+            String ramType,
+            String formFactor,
+            String keyword,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir
+    ) {
         validateListParams(minPrice, maxPrice, page, size, sortBy, sortDir);
 
         Sort.Direction direction = "desc".equalsIgnoreCase(sortDir) ? Sort.Direction.DESC : Sort.Direction.ASC;
         Pageable pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
 
         Page<Product> productPage = productRepository.findAll(
-                ProductSpecification.filterBy(category, minPrice, maxPrice, socket, keyword),
+                ProductSpecification.filterBy(category, minPrice, maxPrice, socket, ramType, formFactor, keyword),
                 pageable
         );
 

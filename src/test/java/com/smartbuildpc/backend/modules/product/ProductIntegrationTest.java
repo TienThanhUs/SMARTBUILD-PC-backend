@@ -103,6 +103,66 @@ class ProductIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("Happy: Lọc theo ramType từ JSONB specs (không phân biệt hoa thường)")
+    void given_ramType_whenGetProducts_thenFiltersCorrectly() throws Exception {
+        mockMvc.perform(get("/api/v1/products")
+                        .param("category", "RAM")
+                        .param("ramType", "ddr5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems", greaterThan(0)))
+                .andExpect(jsonPath("$.products[*].categoryCode", everyItem(is("RAM"))))
+                .andExpect(jsonPath("$.products[*].specs.ramType", everyItem(is("DDR5"))));
+    }
+
+    @Test
+    @DisplayName("Happy: Lọc theo formFactor từ JSONB specs")
+    void given_formFactor_whenGetProducts_thenFiltersCorrectly() throws Exception {
+        mockMvc.perform(get("/api/v1/products")
+                        .param("category", "MAINBOARD")
+                        .param("formFactor", "Micro-ATX"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems", greaterThan(0)))
+                .andExpect(jsonPath("$.products[*].categoryCode", everyItem(is("MAINBOARD"))))
+                .andExpect(jsonPath("$.products[*].specs.formFactor", everyItem(is("Micro-ATX"))));
+    }
+
+    @Test
+    @DisplayName("Happy: Kết hợp socket + ramType + formFactor và kiểm tra phân trang")
+    void given_combinedSpecFiltersAndPagination_whenGetProducts_thenReturnsMatchingPage() throws Exception {
+        mockMvc.perform(get("/api/v1/products")
+                        .param("category", "MAINBOARD")
+                        .param("socket", "LGA1700")
+                        .param("ramType", "DDR4")
+                        .param("formFactor", "Micro-ATX")
+                        .param("page", "0")
+                        .param("size", "1")
+                        .param("sortBy", "id")
+                        .param("sortDir", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItems", greaterThan(1)))
+                .andExpect(jsonPath("$.totalPages", greaterThan(1)))
+                .andExpect(jsonPath("$.products", hasSize(1)))
+                .andExpect(jsonPath("$.products[0].specs.socket", is("LGA1700")))
+                .andExpect(jsonPath("$.products[0].specs.ramType", is("DDR4")))
+                .andExpect(jsonPath("$.products[0].specs.formFactor", is("Micro-ATX")));
+
+        mockMvc.perform(get("/api/v1/products")
+                        .param("category", "MAINBOARD")
+                        .param("socket", "LGA1700")
+                        .param("ramType", "DDR4")
+                        .param("formFactor", "Micro-ATX")
+                        .param("page", "1")
+                        .param("size", "1")
+                        .param("sortBy", "id")
+                        .param("sortDir", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products", hasSize(1)))
+                .andExpect(jsonPath("$.products[0].specs.socket", is("LGA1700")))
+                .andExpect(jsonPath("$.products[0].specs.ramType", is("DDR4")))
+                .andExpect(jsonPath("$.products[0].specs.formFactor", is("Micro-ATX")));
+    }
+
+    @Test
     @DisplayName("Lỗi: GET /api/v1/products/0 trả về 400 VALIDATION_ERROR")
     void given_nonPositiveProductId_whenGetDetail_thenReturns400() throws Exception {
         mockMvc.perform(get("/api/v1/products/0"))

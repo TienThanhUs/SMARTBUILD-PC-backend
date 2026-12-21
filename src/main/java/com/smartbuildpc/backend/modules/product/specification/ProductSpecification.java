@@ -22,6 +22,18 @@ public final class ProductSpecification {
             String socket,
             String keyword
     ) {
+        return filterBy(category, minPrice, maxPrice, socket, null, null, keyword);
+    }
+
+    public static Specification<Product> filterBy(
+            String category,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            String socket,
+            String ramType,
+            String formFactor,
+            String keyword
+    ) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -41,18 +53,9 @@ public final class ProductSpecification {
                 predicates.add(cb.lessThanOrEqualTo(root.get("price"), maxPrice));
             }
 
-            if (socket != null && !socket.trim().isEmpty()) {
-                String normalizedSocket = socket.trim().toUpperCase(Locale.ROOT);
-                predicates.add(cb.equal(
-                        cb.upper(cb.function(
-                                "jsonb_extract_path_text",
-                                String.class,
-                                root.get("specs"),
-                                cb.literal("socket")
-                        )),
-                        normalizedSocket
-                ));
-            }
+            addJsonbSpecEqualsPredicate(predicates, root, cb, "socket", socket);
+            addJsonbSpecEqualsPredicate(predicates, root, cb, "ramType", ramType);
+            addJsonbSpecEqualsPredicate(predicates, root, cb, "formFactor", formFactor);
 
             if (keyword != null && !keyword.trim().isEmpty()) {
                 String pattern = "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
@@ -64,5 +67,27 @@ public final class ProductSpecification {
 
             return cb.and(predicates.toArray(new Predicate[0]));
         };
+    }
+
+    private static void addJsonbSpecEqualsPredicate(
+            List<Predicate> predicates,
+            jakarta.persistence.criteria.Root<Product> root,
+            jakarta.persistence.criteria.CriteriaBuilder cb,
+            String jsonKey,
+            String rawValue
+    ) {
+        if (rawValue == null || rawValue.trim().isEmpty()) {
+            return;
+        }
+        String normalized = rawValue.trim().toUpperCase(Locale.ROOT);
+        predicates.add(cb.equal(
+                cb.upper(cb.function(
+                        "jsonb_extract_path_text",
+                        String.class,
+                        root.get("specs"),
+                        cb.literal(jsonKey)
+                )),
+                normalized
+        ));
     }
 }
