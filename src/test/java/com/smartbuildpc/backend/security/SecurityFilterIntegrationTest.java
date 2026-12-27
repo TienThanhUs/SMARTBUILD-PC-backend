@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -22,6 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+@Transactional
 class SecurityFilterIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
@@ -41,8 +43,15 @@ class SecurityFilterIntegrationTest extends AbstractIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        cartRepository.deleteAll();
-        userRepository.deleteAll();
+        userRepository.findByEmail("cust.security@example.com").ifPresent(u -> {
+            cartRepository.findByUserId(u.getId()).ifPresent(cartRepository::delete);
+            userRepository.delete(u);
+        });
+        userRepository.findByEmail("admin.security@example.com").ifPresent(u -> {
+            cartRepository.findByUserId(u.getId()).ifPresent(cartRepository::delete);
+            userRepository.delete(u);
+        });
+        userRepository.flush();
 
         customerUser = userRepository.save(User.builder()
                 .fullName("Customer Tester")

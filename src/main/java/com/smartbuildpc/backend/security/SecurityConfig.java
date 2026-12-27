@@ -60,6 +60,10 @@ public class SecurityConfig {
                         // Swagger / OpenAPI documentation
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
+                        // Role-based Portal Endpoints
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/staff/**").hasAnyRole("STAFF", "ADMIN")
+
                         // Mọi endpoint khác đều yêu cầu xác thực JWT
                         .anyRequest().authenticated()
                 )

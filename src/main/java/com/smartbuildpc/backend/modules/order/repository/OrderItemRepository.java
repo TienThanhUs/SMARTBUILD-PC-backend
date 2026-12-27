@@ -24,4 +24,8 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
             GROUP BY oi.order.id
             """)
     List<OrderItemCountProjection> countItemsByOrderIds(@Param("orderIds") Collection<Long> orderIds);
+
+    boolean existsByProductId(Long productId);
+
+    boolean existsByOrderIdAndProductId(Long orderId, Long productId);
 }
