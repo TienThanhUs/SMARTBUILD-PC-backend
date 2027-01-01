@@ -23,6 +23,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +31,9 @@ public class AdminCouponService {
 
     private static final int MAX_PAGE_SIZE = 100;
     private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "code", "discountValue", "usageLimit", "usedCount", "validFrom", "validUntil", "isActive"
+    );
 
     private final CouponRepository couponRepository;
 
@@ -38,11 +42,18 @@ public class AdminCouponService {
             Boolean active,
             String keyword,
             int page,
-            int size
+            int size,
+            String sortBy,
+            String sortDir
     ) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
-        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.desc("id")));
+        String resolvedSort = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "id";
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Sort sort = "id".equals(resolvedSort)
+                ? Sort.by(direction, "id")
+                : Sort.by(new Sort.Order(direction, resolvedSort), new Sort.Order(Sort.Direction.DESC, "id"));
+        Pageable pageable = PageRequest.of(safePage, safeSize, sort);
 
         Specification<Coupon> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();

@@ -19,6 +19,8 @@ import com.smartbuildpc.backend.modules.review.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,7 @@ import java.util.Set;
 public class ReviewService {
 
     private static final int MAX_PAGE_SIZE = 100;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("id", "createdAt", "rating");
 
     private final ReviewRepository reviewRepository;
     private final ProductRepository productRepository;
@@ -42,21 +45,39 @@ public class ReviewService {
     private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public ProductReviewListResponse getProductReviews(Long productId, int page, int size) {
+    public ProductReviewListResponse getProductReviews(
+            Long productId,
+            Integer rating,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir
+    ) {
         if (!productRepository.existsById(productId)) {
             throw new BusinessException(
                     ErrorCode.RESOURCE_NOT_FOUND,
                     "Không tìm thấy sản phẩm với id: " + productId
             );
         }
+        if (rating != null && (rating < 1 || rating > 5)) {
+            throw new BusinessException(
+                    ErrorCode.VALIDATION_ERROR,
+                    "Bộ lọc số sao (rating) phải nằm trong khoảng 1 đến 5"
+            );
+        }
 
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        String resolvedSort = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "createdAt";
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Sort sort = "id".equals(resolvedSort)
+                ? Sort.by(direction, "id")
+                : Sort.by(new Sort.Order(direction, resolvedSort), new Sort.Order(Sort.Direction.DESC, "id"));
+        Pageable pageable = PageRequest.of(safePage, safeSize, sort);
 
-        Page<Review> reviewPage = reviewRepository.findByProductIdOrderByCreatedAtDescIdDesc(
-                productId,
-                PageRequest.of(safePage, safeSize)
-        );
+        Page<Review> reviewPage = (rating != null)
+                ? reviewRepository.findByProductIdAndRating(productId, rating, pageable)
+                : reviewRepository.findByProductId(productId, pageable);
         Double rawAvg = reviewRepository.findAverageRatingByProductId(productId);
         double averageRating = rawAvg == null
                 ? 0.0

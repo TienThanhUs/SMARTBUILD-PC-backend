@@ -115,9 +115,10 @@ public class AdminProductService {
         Product product = findProductOrThrow(id);
         Category category = findCategoryOrThrow(request.getCategoryId());
 
-        ProductStatus nextStatus = request.getStatus() != null
-                ? request.getStatus()
-                : resolveStatus(product.getStatus(), request.getStockQuantity());
+        ProductStatus nextStatus = resolveStatus(
+                request.getStatus() != null ? request.getStatus() : product.getStatus(),
+                request.getStockQuantity()
+        );
 
         product.setCategory(category);
         product.setName(request.getName().trim());

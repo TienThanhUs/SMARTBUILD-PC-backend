@@ -65,12 +65,12 @@ class ReviewServiceTest {
                 .build();
 
         given(productRepository.existsById(5L)).willReturn(true);
-        given(reviewRepository.findByProductIdOrderByCreatedAtDescIdDesc(any(Long.class), any(Pageable.class)))
+        given(reviewRepository.findByProductId(any(Long.class), any(Pageable.class)))
                 .willReturn(new PageImpl<>(List.of(review)));
         given(reviewRepository.findAverageRatingByProductId(5L)).willReturn(4.6666);
         given(reviewRepository.countByProductId(5L)).willReturn(3L);
 
-        ProductReviewListResponse res = reviewService.getProductReviews(5L, 0, 10);
+        ProductReviewListResponse res = reviewService.getProductReviews(5L, null, 0, 10, "createdAt", "desc");
 
         assertThat(res.getProductId()).isEqualTo(5L);
         assertThat(res.getAverageRating()).isEqualTo(4.7);
@@ -166,5 +166,16 @@ class ReviewServiceTest {
         reviewService.deleteReview(99L, Role.ADMIN, 2L, 9L);
 
         verify(reviewRepository).delete(review);
+    }
+
+    @Test
+    @DisplayName("Lọc đánh giá với rating ngoài khoảng 1..5 bị VALIDATION_ERROR")
+    void getProductReviews_invalidRatingFilter_throwsValidationError() {
+        given(productRepository.existsById(5L)).willReturn(true);
+
+        assertThatThrownBy(() -> reviewService.getProductReviews(5L, 6, 0, 10, "createdAt", "desc"))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.VALIDATION_ERROR);
     }
 }

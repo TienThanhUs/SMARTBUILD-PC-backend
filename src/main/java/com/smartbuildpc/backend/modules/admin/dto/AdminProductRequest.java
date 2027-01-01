@@ -2,6 +2,7 @@ package com.smartbuildpc.backend.modules.admin.dto;
 
 import com.smartbuildpc.backend.modules.product.entity.ProductStatus;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -32,6 +33,7 @@ public class AdminProductRequest {
 
     @NotNull(message = "Giá sản phẩm là bắt buộc")
     @DecimalMin(value = "0.0", inclusive = true, message = "Giá sản phẩm phải >= 0")
+    @Digits(integer = 13, fraction = 2, message = "Giá sản phẩm tối đa 13 chữ số nguyên và 2 chữ số thập phân")
     private BigDecimal price;
 
     @NotNull(message = "Số lượng tồn kho là bắt buộc")

@@ -37,15 +37,17 @@ public class AdminUserController {
     private final AdminUserService adminUserService;
 
     @GetMapping
-    @Operation(summary = "Lấy danh sách tài khoản (lọc theo role, trạng thái, từ khóa)")
+    @Operation(summary = "Lấy danh sách tài khoản (lọc theo role, trạng thái, từ khóa và sắp xếp)")
     public ResponseEntity<PageResponse<AdminUserResponse>> getUsers(
             @RequestParam(required = false) Role role,
             @RequestParam(required = false) Boolean active,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        return ResponseEntity.ok(adminUserService.getUsers(role, active, keyword, page, size));
+        return ResponseEntity.ok(adminUserService.getUsers(role, active, keyword, page, size, sortBy, sortDir));
     }
 
     @GetMapping("/{id}")
