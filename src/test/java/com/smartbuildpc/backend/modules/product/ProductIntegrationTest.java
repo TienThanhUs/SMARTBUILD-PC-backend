@@ -21,12 +21,12 @@ class ProductIntegrationTest extends AbstractIntegrationTest {
     private MockMvc mockMvc;
 
     @Test
-    @DisplayName("Happy: GET /api/v1/products mặc định trả về 60 sản phẩm seed và phân trang đúng")
-    void given_seededCatalog_whenGetProductsDefault_thenReturns60TotalAnd12PerPage() throws Exception {
+    @DisplayName("Happy: GET /api/v1/products mặc định trả về 63 sản phẩm seed và phân trang đúng")
+    void given_seededCatalog_whenGetProductsDefault_thenReturns63TotalAnd12PerPage() throws Exception {
         mockMvc.perform(get("/api/v1/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalItems", is(60)))
-                .andExpect(jsonPath("$.totalPages", is(5)))
+                .andExpect(jsonPath("$.totalItems", is(63)))
+                .andExpect(jsonPath("$.totalPages", is(6)))
                 .andExpect(jsonPath("$.products", hasSize(12)));
     }
 
