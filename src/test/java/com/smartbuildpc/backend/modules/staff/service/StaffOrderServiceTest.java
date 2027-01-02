@@ -115,7 +115,7 @@ class StaffOrderServiceTest {
     @Test
     @DisplayName("Lọc đơn với ngày from lớn hơn ngày to bị VALIDATION_ERROR")
     void getOrders_invalidDateRange_throwsValidationError() {
-        assertThatThrownBy(() -> staffOrderService.getOrders(null, null, "2026-12-30", "2026-12-01", 0, 20))
+        assertThatThrownBy(() -> staffOrderService.getOrders(null, null, "2026-12-30", "2026-12-01", 0, 20, "createdAt", "desc"))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.VALIDATION_ERROR);

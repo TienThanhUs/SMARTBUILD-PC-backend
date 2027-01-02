@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -31,6 +32,9 @@ public class StaffInventoryService {
 
     private static final int MAX_PAGE_SIZE = 100;
     public static final int DEFAULT_LOW_STOCK_THRESHOLD = 5;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "name", "price", "stockQuantity", "status", "updatedAt"
+    );
 
     private final ProductRepository productRepository;
 
@@ -41,15 +45,20 @@ public class StaffInventoryService {
             Boolean lowStock,
             Integer threshold,
             int page,
-            int size
+            int size,
+            String sortBy,
+            String sortDir
     ) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         int effectiveThreshold = (threshold != null && threshold >= 0) ? threshold : DEFAULT_LOW_STOCK_THRESHOLD;
 
-        Sort sort = Boolean.TRUE.equals(lowStock)
-                ? Sort.by(Sort.Order.asc("stockQuantity"), Sort.Order.asc("id"))
-                : Sort.by(Sort.Order.asc("id"));
+        String defaultSort = Boolean.TRUE.equals(lowStock) ? "stockQuantity" : "id";
+        String resolvedSort = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : defaultSort;
+        Sort.Direction direction = "desc".equalsIgnoreCase(sortDir) ? Sort.Direction.DESC : Sort.Direction.ASC;
+        Sort sort = "id".equals(resolvedSort)
+                ? Sort.by(direction, "id")
+                : Sort.by(new Sort.Order(direction, resolvedSort), new Sort.Order(Sort.Direction.ASC, "id"));
         Pageable pageable = PageRequest.of(safePage, safeSize, sort);
 
         Specification<Product> spec = (root, query, cb) -> {

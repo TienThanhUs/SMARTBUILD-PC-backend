@@ -49,6 +49,9 @@ import java.util.stream.Collectors;
 public class StaffOrderService {
 
     private static final int MAX_PAGE_SIZE = 100;
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "createdAt", "updatedAt", "finalPrice", "status"
+    );
 
     private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED_TRANSITIONS = new EnumMap<>(OrderStatus.class);
 
@@ -73,7 +76,9 @@ public class StaffOrderService {
             String from,
             String to,
             int page,
-            int size
+            int size,
+            String sortBy,
+            String sortDir
     ) {
         OrderStatus status = OrderStatusParser.parseOptional(rawStatus);
         Instant fromInstant = parseDateBound(from, false);
@@ -88,7 +93,12 @@ public class StaffOrderService {
 
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
-        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        String resolvedSort = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "createdAt";
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Sort sort = "id".equals(resolvedSort)
+                ? Sort.by(direction, "id")
+                : Sort.by(new Sort.Order(direction, resolvedSort), new Sort.Order(Sort.Direction.DESC, "id"));
+        Pageable pageable = PageRequest.of(safePage, safeSize, sort);
 
         Specification<Order> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();

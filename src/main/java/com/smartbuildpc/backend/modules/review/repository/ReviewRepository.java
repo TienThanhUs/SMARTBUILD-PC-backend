@@ -22,6 +22,12 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     Page<Review> findByProductIdOrderByCreatedAtDescIdDesc(Long productId, Pageable pageable);
 
     @EntityGraph(attributePaths = "user")
+    Page<Review> findByProductId(Long productId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "user")
+    Page<Review> findByProductIdAndRating(Long productId, Integer rating, Pageable pageable);
+
+    @EntityGraph(attributePaths = "user")
     Optional<Review> findWithUserByIdAndProductId(Long id, Long productId);
 
     boolean existsByUserIdAndProductIdAndOrderId(Long userId, Long productId, Long orderId);

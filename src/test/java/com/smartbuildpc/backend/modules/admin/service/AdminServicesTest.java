@@ -178,7 +178,7 @@ class AdminServicesTest {
     @DisplayName("Tạo tài khoản CUSTOMER tự động khởi tạo giỏ hàng")
     void createUser_customer_initializesCart() {
         AdminUserService service = new AdminUserService(userRepository, passwordEncoder, cartInitializer);
-        given(userRepository.existsByEmail("new@smartbuildpc.vn")).willReturn(false);
+        given(userRepository.existsByEmailIgnoreCase("new@smartbuildpc.vn")).willReturn(false);
         given(passwordEncoder.encode("Strong@123")).willReturn("hashed");
         given(userRepository.save(any(User.class))).willAnswer(inv -> {
             User u = inv.getArgument(0);
@@ -194,5 +194,31 @@ class AdminServicesTest {
                 .build());
 
         verify(cartInitializer).initializeCartForUser(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Cập nhật sản phẩm với ACTIVE nhưng stockQuantity = 0 tự đồng bộ sang OUT_OF_STOCK")
+    void updateProduct_activeWithZeroStock_normalizesToOutOfStock() {
+        AdminProductService service = new AdminProductService(
+                productRepository, categoryRepository, orderItemRepository, cartItemRepository, reviewRepository
+        );
+        Category category = Category.builder().id(1L).code("CPU").name("Vi xử lý").build();
+        Product existing = Product.builder()
+                .id(10L).category(category).name("Old").price(new BigDecimal("1000000"))
+                .stockQuantity(5).status(ProductStatus.ACTIVE).build();
+        given(productRepository.findWithCategoryById(10L)).willReturn(Optional.of(existing));
+        given(categoryRepository.findById(1L)).willReturn(Optional.of(category));
+        given(productRepository.save(any(Product.class))).willAnswer(inv -> inv.getArgument(0));
+
+        AdminProductResponse res = service.updateProduct(10L, AdminProductRequest.builder()
+                .categoryId(1L)
+                .name("New")
+                .price(new BigDecimal("1500000"))
+                .stockQuantity(0)
+                .status(ProductStatus.ACTIVE)
+                .build());
+
+        assertThat(res.getStatus()).isEqualTo(ProductStatus.OUT_OF_STOCK);
+        assertThat(res.getStockQuantity()).isZero();
     }
 }

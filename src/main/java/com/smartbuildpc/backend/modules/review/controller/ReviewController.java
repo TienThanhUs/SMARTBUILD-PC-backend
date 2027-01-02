@@ -33,13 +33,16 @@ public class ReviewController {
     private final ReviewService reviewService;
 
     @GetMapping
-    @Operation(summary = "Lấy danh sách đánh giá của sản phẩm (kèm điểm trung bình)")
+    @Operation(summary = "Lấy danh sách đánh giá của sản phẩm (lọc theo rating, sắp xếp, kèm điểm trung bình)")
     public ResponseEntity<ProductReviewListResponse> getProductReviews(
             @PathVariable Long productId,
+            @RequestParam(required = false) Integer rating,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        return ResponseEntity.ok(reviewService.getProductReviews(productId, page, size));
+        return ResponseEntity.ok(reviewService.getProductReviews(productId, rating, page, size, sortBy, sortDir));
     }
 
     @PostMapping

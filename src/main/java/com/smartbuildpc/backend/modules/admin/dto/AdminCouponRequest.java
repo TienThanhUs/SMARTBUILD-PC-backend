@@ -2,6 +2,7 @@ package com.smartbuildpc.backend.modules.admin.dto;
 
 import com.smartbuildpc.backend.modules.coupon.entity.DiscountType;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -31,12 +32,15 @@ public class AdminCouponRequest {
 
     @NotNull(message = "Giá trị giảm giá là bắt buộc")
     @DecimalMin(value = "0.01", message = "Giá trị giảm giá phải > 0")
+    @Digits(integer = 13, fraction = 2, message = "Giá trị giảm tối đa 13 chữ số nguyên và 2 chữ số thập phân")
     private BigDecimal discountValue;
 
     @DecimalMin(value = "0.0", inclusive = true, message = "Giá trị đơn hàng tối thiểu phải >= 0")
+    @Digits(integer = 13, fraction = 2, message = "Giá trị đơn hàng tối thiểu tối đa 13 chữ số nguyên và 2 chữ số thập phân")
     private BigDecimal minOrderValue;
 
     @DecimalMin(value = "0.0", inclusive = true, message = "Mức giảm tối đa phải >= 0")
+    @Digits(integer = 13, fraction = 2, message = "Mức giảm tối đa không vượt quá 13 chữ số nguyên và 2 chữ số thập phân")
     private BigDecimal maxDiscountAmount;
 
     @NotNull(message = "Giới hạn lượt sử dụng là bắt buộc")

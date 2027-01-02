@@ -35,14 +35,16 @@ public class AdminCouponController {
     private final AdminCouponService adminCouponService;
 
     @GetMapping
-    @Operation(summary = "Lấy danh sách mã giảm giá")
+    @Operation(summary = "Lấy danh sách mã giảm giá (lọc và sắp xếp)")
     public ResponseEntity<PageResponse<AdminCouponResponse>> getCoupons(
             @RequestParam(required = false) Boolean active,
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        return ResponseEntity.ok(adminCouponService.getCoupons(active, keyword, page, size));
+        return ResponseEntity.ok(adminCouponService.getCoupons(active, keyword, page, size, sortBy, sortDir));
     }
 
     @GetMapping("/{id}")

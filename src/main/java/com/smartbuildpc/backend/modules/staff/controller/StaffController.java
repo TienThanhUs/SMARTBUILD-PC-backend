@@ -40,16 +40,18 @@ public class StaffController {
     private final StaffInventoryService staffInventoryService;
 
     @GetMapping("/orders")
-    @Operation(summary = "Xem danh sách đơn hàng (lọc theo trạng thái, từ khóa, khoảng ngày)")
+    @Operation(summary = "Xem danh sách đơn hàng (lọc theo trạng thái, từ khóa, khoảng ngày và sắp xếp)")
     public ResponseEntity<PageResponse<StaffOrderSummaryResponse>> getOrders(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String from,
             @RequestParam(required = false) String to,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir
     ) {
-        return ResponseEntity.ok(staffOrderService.getOrders(status, keyword, from, to, page, size));
+        return ResponseEntity.ok(staffOrderService.getOrders(status, keyword, from, to, page, size, sortBy, sortDir));
     }
 
     @GetMapping("/orders/{id}")
@@ -69,16 +71,18 @@ public class StaffController {
     }
 
     @GetMapping("/inventory")
-    @Operation(summary = "Xem danh sách tồn kho (lọc theo danh mục, từ khóa, sắp hết hàng)")
+    @Operation(summary = "Xem danh sách tồn kho (lọc theo danh mục, từ khóa, sắp hết hàng và sắp xếp)")
     public ResponseEntity<PageResponse<StaffInventoryItemResponse>> getInventory(
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Boolean lowStock,
             @RequestParam(required = false) Integer threshold,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir
     ) {
-        return ResponseEntity.ok(staffInventoryService.getInventory(categoryId, keyword, lowStock, threshold, page, size));
+        return ResponseEntity.ok(staffInventoryService.getInventory(categoryId, keyword, lowStock, threshold, page, size, sortBy, sortDir));
     }
 
     @PostMapping("/inventory/{productId}/adjust")
